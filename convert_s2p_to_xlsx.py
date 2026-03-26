@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -102,6 +103,17 @@ def convert_all_s2p(directory: Path) -> int:
     return converted_count
 
 
+def wait_before_exit() -> None:
+    if sys.stdin is None:
+        return
+
+    try:
+        if sys.stdin.isatty():
+            input("Нажмите Enter для выхода...")
+    except (EOFError, OSError):
+        return
+
+
 def main() -> None:
     directory = Path.cwd()
     converted_count = convert_all_s2p(directory)
@@ -114,4 +126,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        print(f"Ошибка: {error}")
+    finally:
+        wait_before_exit()
