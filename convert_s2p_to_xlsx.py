@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import argparse
 import math
 import sys
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 from openpyxl import Workbook
 
 
@@ -90,7 +94,25 @@ def write_xlsx(file_path: Path, rows: list[tuple[float, float, float]]) -> None:
     workbook.save(file_path)
 
 
-def convert_all_s2p(directory: Path) -> int:
+def write_png(file_path: Path, rows: list[tuple[float, float, float]]) -> None:
+    frequencies = [row[0] for row in rows]
+    s11 = [row[1] for row in rows]
+    s21 = [row[2] for row in rows]
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.plot(frequencies, s11, label="S11, дБ")
+    ax.plot(frequencies, s21, label="S21, дБ")
+    ax.set_xlabel("Частота, ГГц")
+    ax.set_ylabel("Уровень, дБ")
+    ax.set_title(file_path.stem)
+    ax.legend()
+    ax.grid(True)
+    fig.tight_layout()
+    fig.savefig(file_path, dpi=1200)
+    plt.close(fig)
+
+
+def convert_all_s2p(directory: Path, plot: bool = False) -> int:
     converted_count = 0
 
     for s2p_file in sorted(directory.glob("*.s2p")):
@@ -99,6 +121,10 @@ def convert_all_s2p(directory: Path) -> int:
         write_xlsx(output_file, rows)
         converted_count += 1
         print(f"Преобразован: {s2p_file.name} -> {output_file.name}")
+        if plot:
+            png_file = s2p_file.with_suffix(".png")
+            write_png(png_file, rows)
+            print(f"График:       {s2p_file.name} -> {png_file.name}")
 
     return converted_count
 
@@ -115,8 +141,12 @@ def wait_before_exit() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Конвертация .s2p в .xlsx")
+    parser.add_argument("--plot", action="store_true", help="Сохранять графики PNG 1200 DPI")
+    args = parser.parse_args()
+
     directory = Path.cwd()
-    converted_count = convert_all_s2p(directory)
+    converted_count = convert_all_s2p(directory, plot=args.plot)
 
     if converted_count == 0:
         print("Файлы .s2p не найдены.")
